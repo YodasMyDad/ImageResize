@@ -255,18 +255,20 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Generate SHA256SUMS & Signed Updater Manifest
+      - name: Flatten Artifacts, Generate SHA256SUMS & Updater Manifest
         run: |
-          (cd release-assets && sha256sum * > SHA256SUMS.txt)
-          if ls release-assets/*.sig >/dev/null 2>&1; then
+          mkdir -p release-flat
+          find release-assets -type f -exec mv -t release-flat {} +
+          (cd release-flat && sha256sum * > SHA256SUMS.txt)
+          if ls release-flat/*.sig >/dev/null 2>&1; then
             node app/scripts/updater-manifest.mjs \
               --version "${{ needs.preflight.outputs.version }}" \
               --tag "${{ needs.preflight.outputs.tag }}" \
               --repo "${{ github.repository }}" \
-              --dir release-assets \
-              --out release-assets/latest.json
+              --dir release-flat \
+              --out release-flat/latest.json
           fi
-          ls -lh release-assets
+          ls -lh release-flat
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/app-v')
@@ -275,4 +277,4 @@ jobs:
           name: "ImageResize Desktop v${{ needs.preflight.outputs.version }}"
           make_latest: true
           generate_release_notes: true
-          files: release-assets/*
+          files: release-flat/*
