@@ -142,18 +142,19 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          set -uo pipefail
-          run_build() {
-            if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-              npx tauri build --target "${{ matrix.target }}" --bundles app,dmg --config src-tauri/tauri.updater.conf.json "$@"
-            else
-              npx tauri build --target "${{ matrix.target }}" --bundles app,dmg "$@"
+          set -o pipefail
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            if ! npx tauri build --target "${{ matrix.target }}" --bundles app,dmg --config src-tauri/tauri.updater.conf.json; then
+              echo "::warning::Ad-hoc codesign failed; retrying macOS bundle with --no-sign."
+              rm -rf "src-tauri/target/${{ matrix.target }}/release/bundle"
+              npx tauri build --target "${{ matrix.target }}" --bundles app,dmg --config src-tauri/tauri.updater.conf.json --no-sign
             fi
-          }
-          if ! run_build; then
-            echo "::warning::Ad-hoc codesign failed; retrying macOS bundle with --no-sign."
-            rm -rf "src-tauri/target/${{ matrix.target }}/release/bundle"
-            run_build --no-sign
+          else
+            if ! npx tauri build --target "${{ matrix.target }}" --bundles app,dmg; then
+              echo "::warning::Ad-hoc codesign failed; retrying macOS bundle with --no-sign."
+              rm -rf "src-tauri/target/${{ matrix.target }}/release/bundle"
+              npx tauri build --target "${{ matrix.target }}" --bundles app,dmg --no-sign
+            fi
           fi
           # Rename macOS updater archive with target arch so arm64 & x64 never collide in release assets.
           shopt -s nullglob
