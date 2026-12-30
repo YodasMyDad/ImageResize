@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --surface-bg: #f8fafc;
+    --surface-card: #ffffff;
+    --surface-subtle: #f1f5f9;
+    --border-subtle: #e2e8f0;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+  }
+
+  .dark {
+    --surface-bg: #0f1117;
+    --surface-card: #161922;
+    --surface-subtle: #1e2230;
+    --border-subtle: #282e3f;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    font-family:
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+  }
+}
+
+.checkerboard {
+  background-color: #f1f5f9;
+  background-image:
+    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+.dark .checkerboard {
+  background-color: #161922;
+  background-image:
+    linear-gradient(45deg, #212636 25%, transparent 25%),
+    linear-gradient(-45deg, #212636 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #212636 75%),
+    linear-gradient(-45deg, transparent 75%, #212636 75%);
+}

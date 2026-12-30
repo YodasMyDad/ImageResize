@@ -1,0 +1,83 @@
+name: Release NuGet Packages
+
+on:
+  push:
+    tags:
+      - 'nuget-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version (must match Directory.Build.props)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish-nuget:
+    name: Build, Verify & Publish NuGet Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify Tag / Version Parity
+        shell: bash
+        run: |
+          TAG_VER="${{ github.event.inputs.version || github.ref_name }}"
+          TAG_VER="${TAG_VER#nuget-v}"
+          PROPS_VER="$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props | head -n1 | tr -d '[:space:]')"
+          echo "Tag version: $TAG_VER | Directory.Build.props: $PROPS_VER"
+          if [ "$TAG_VER" != "$PROPS_VER" ]; then
+            echo "Version mismatch between tag ($TAG_VER) and Directory.Build.props ($PROPS_VER)" >&2
+            exit 1
+          fi
+          echo "RELEASE_VERSION=$TAG_VER" >> "$GITHUB_ENV"
+
+      - name: Setup .NET 10 & .NET 11 SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Build & Test Full Solution
+        run: |
+          dotnet build ImageResize.slnx -c Release
+          dotnet test ImageResize.slnx -c Release --no-build
+
+      - name: Pack All NuGet Packages + Symbols
+        run: |
+          mkdir -p nupkgs
+          dotnet pack src/ImageResize.Core/ImageResize.Core.csproj -c Release --no-build -o nupkgs
+          dotnet pack src/ImageResize.AspNetCore/ImageResize.AspNetCore.csproj -c Release --no-build -o nupkgs
+          dotnet pack src/ImageResize.Codecs.Magick/ImageResize.Codecs.Magick.csproj -c Release --no-build -o nupkgs
+          ls -lh nupkgs
+
+      - name: Push Packages to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "${NUGET_API_KEY:-}" ]; then
+            echo "NUGET_API_KEY secret is not configured; skipping NuGet.org push."
+            exit 0
+          fi
+          for pkg in nupkgs/*.nupkg; do
+            dotnet nuget push "$pkg" \
+              --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json \
+              --skip-duplicate
+          done
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/nuget-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "NuGet Packages v${{ env.RELEASE_VERSION }}"
+          make_latest: false
+          generate_release_notes: true
+          files: |
+            nupkgs/*.nupkg
+            nupkgs/*.snupkg

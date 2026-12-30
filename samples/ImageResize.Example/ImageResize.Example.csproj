@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1848;CA2007</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ImageResize.AspNetCore\ImageResize.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\src\ImageResize.Codecs.Magick\ImageResize.Codecs.Magick.csproj" />
+  </ItemGroup>
+
+</Project>

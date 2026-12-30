@@ -1,0 +1,60 @@
+name: Engine CI (.NET 10 & .NET 11)
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+concurrency:
+  group: engine-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 10 & .NET 11 SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Restore & Audit NuGet Packages
+        run: dotnet restore ImageResize.slnx
+
+      - name: Build Solution (Release, Warnings as Errors)
+        run: dotnet build ImageResize.slnx -c Release --no-restore
+
+      - name: Run Unit & Integration Tests
+        run: dotnet test ImageResize.slnx -c Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Pack NuGet Libraries
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          dotnet pack src/ImageResize.Core/ImageResize.Core.csproj -c Release --no-build -o nupkgs
+          dotnet pack src/ImageResize.AspNetCore/ImageResize.AspNetCore.csproj -c Release --no-build -o nupkgs
+          dotnet pack src/ImageResize.Codecs.Magick/ImageResize.Codecs.Magick.csproj -c Release --no-build -o nupkgs
+          ls -lh nupkgs
+
+      - name: Upload NuGet Packages
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: nupkgs/*.nupkg
+          retention-days: 7

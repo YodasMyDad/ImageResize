@@ -1,0 +1,28 @@
+[package]
+name = "ir-shell-ext"
+version = "4.0.0"
+edition = "2021"
+description = "Native Windows Explorer IExplorerCommand COM shell extension for ImageResize."
+publish = false
+
+[lib]
+name = "ir_shell_ext"
+crate-type = ["cdylib"]
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+] }
+windows-core = "0.62"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

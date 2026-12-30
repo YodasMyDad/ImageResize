@@ -1,0 +1,8 @@
+<Project>
+  <!-- Leaves IIS's in-process module out of the single-file self-contained sidecar bundle. -->
+  <Target Name="IrLeaveOutIisModule" AfterTargets="ComputeResolvedFilesToPublishList" BeforeTargets="_ComputeFilesToBundle">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'aspnetcorev2_inprocess.dll'" />
+    </ItemGroup>
+  </Target>
+</Project>

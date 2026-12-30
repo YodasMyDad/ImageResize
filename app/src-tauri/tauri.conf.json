@@ -1,0 +1,82 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ImageResize",
+  "mainBinaryName": "imageresize",
+  "version": "4.0.0",
+  "identifier": "uk.co.aptitude.imageresize",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:51875",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:*; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "app", "dmg", "deb", "appimage"],
+    "publisher": "Lee Messenger",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "Fast cross-platform batch image resizer and converter",
+    "longDescription": "ImageResize resizes, crops, compresses, and converts single or bulk images on the fly with live before/after preview, presets, EXIF orientation handling, and native OS file-manager integration.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": ["binaries/ir-sidecar"],
+    "fileAssociations": [
+      {
+        "ext": ["jpg", "jpeg", "png", "webp", "avif", "heic", "heif", "gif", "bmp", "tif", "tiff"],
+        "name": "Image",
+        "description": "Image file",
+        "role": "Editor"
+      }
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false,
+      "infoPlist": "macos/Info.plist"
+    },
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/main.desktop"
+      },
+      "appimage": {
+        "files": {
+          "/usr/lib/libssl.so.3": "/usr/lib/x86_64-linux-gnu/libssl.so.3"
+        }
+      }
+    },
+    "windows": {
+      "signCommand": {
+        "cmd": "node",
+        "args": ["../scripts/sign.mjs", "%1"]
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "nsis/header.bmp",
+        "sidebarImage": "nsis/sidebar.bmp",
+        "installerHooks": "nsis/hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAwMDAwMDAwMDAwMDAwMDAKUldRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUEK",
+      "endpoints": ["https://github.com/YodasMyDad/ImageResize/releases/latest/download/latest.json"],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

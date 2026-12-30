@@ -1,0 +1,8 @@
+dist
+node_modules
+src-tauri/target
+src-tauri/gen
+.sidecar-build
+playwright-report
+test-results
+package-lock.json

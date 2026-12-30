@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Optional Windows 11 Sparse MSIX Package manifest referencing the exact same native
+  ir-shell-ext.dll COM IExplorerCommand server. Once Authenticode code signing (SignPath.io)
+  is configured in CI, packaging & signing this sparse package promotes "Resize Images..."
+  into the Windows 11 top-level primary right-click menu.
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+         xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+         xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+         xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap10 desktop4 desktop5 com rescap">
+
+  <Identity Name="Aptitude.ImageResize"
+            Publisher="CN=Lee Messenger"
+            Version="4.0.0.0"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>ImageResize</DisplayName>
+    <PublisherDisplayName>Lee Messenger</PublisherDisplayName>
+    <Logo>icons\StoreLogo.png</Logo>
+    <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="ImageResize"
+                 Executable="imageresize.exe"
+                 uap10:TrustLevel="mediumIL"
+                 uap10:RuntimeBehavior="win32App">
+      <uap:VisualElements DisplayName="ImageResize"
+                          Description="Cross-platform batch image resizer"
+                          Square150x150Logo="icons\Square150x150Logo.png"
+                          Square44x44Logo="icons\Square44x44Logo.png"
+                          BackgroundColor="transparent" />
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer DisplayName="ImageResize Explorer Command">
+              <com:Class Id="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40"
+                         Path="ir-shell-ext.dll"
+                         ThreadingModel="STA" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type="Directory">
+              <desktop5:Verb Id="ResizeFolder" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type=".jpg"><desktop5:Verb Id="ResizeJpg" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".jpeg"><desktop5:Verb Id="ResizeJpeg" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".png"><desktop5:Verb Id="ResizePng" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".webp"><desktop5:Verb Id="ResizeWebp" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".avif"><desktop5:Verb Id="ResizeAvif" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".heic"><desktop5:Verb Id="ResizeHeic" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".gif"><desktop5:Verb Id="ResizeGif" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".bmp"><desktop5:Verb Id="ResizeBmp" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".tif"><desktop5:Verb Id="ResizeTif" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+            <desktop5:ItemType Type=".tiff"><desktop5:Verb Id="ResizeTiff" Clsid="D4E7B2C1-8A3F-4B9E-9C12-6F5A1E3D8B40" /></desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

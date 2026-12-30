@@ -1,0 +1,114 @@
+name: Desktop App CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+concurrency:
+  group: app-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-and-e2e:
+    name: Frontend Lint, Unit, Build & Playwright E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install npm dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Format, Lint, Typecheck, Unit Tests & Build
+        working-directory: app
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Build Self-Contained .NET 11 Sidecar
+        working-directory: app
+        run: |
+          npm run build:sidecar
+          npm run smoke:sidecar
+
+      - name: Install Playwright Chromium
+        working-directory: app
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & Axe Accessibility Suite
+        working-directory: app
+        run: npm run e2e
+
+  rust-and-shell:
+    name: Rust Clippy & Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, ubuntu-22.04]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux Tauri System Deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev pkg-config build-essential patchelf file wget
+
+      - name: Setup Rust Toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build Frontend & Self-Contained Sidecar
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+          npm run build:sidecar
+          npm run smoke:sidecar
+
+      - name: Clippy & Test Tauri Shell
+        working-directory: app/src-tauri
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      - name: Clippy Windows Explorer COM Extension
+        if: runner.os == 'Windows'
+        working-directory: shell-ext/windows-explorer
+        run: cargo clippy --all-targets -- -D warnings

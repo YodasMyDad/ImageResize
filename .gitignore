@@ -1,12 +1,34 @@
+# .NET / IDE
 bin/
 obj/
 /packages/
 riderModule.iml
 /_ReSharper.Caches/
 /.idea/*
-/ImageResize.Example/wwwroot/_imgcache/*
-/ImageResize.Example/wwwroot/uploads/*
-/ImageResize.sln.DotSettings.user
-/nupkgs/*
-/ImageResize.Example/wwwroot/images/uploads/*
-/publish/*
+/.vs/
+*.DotSettings.user
+/nupkgs/
+/publish/
+TestResults/
+coverage/
+
+# Example app generated assets
+/samples/ImageResize.Example/wwwroot/_imgcache/
+/samples/ImageResize.Example/wwwroot/uploads/*
+!/samples/ImageResize.Example/wwwroot/uploads/.gitkeep
+/samples/ImageResize.Example/wwwroot/images/uploads/
+
+# Desktop app (Tauri + React + Sidecar build outputs)
+/app/node_modules/
+/app/dist/
+/app/dist-e2e/
+/app/.sidecar-build/
+/app/playwright-report/
+/app/test-results/
+/app/src-tauri/target/
+/app/src-tauri/binaries/*
+!/app/src-tauri/binaries/.gitkeep
+/app/src-tauri/gen/
+
+# Native shell extension build output
+/shell-ext/windows-explorer/target/

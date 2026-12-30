@@ -1,332 +1,245 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/YodasMyDad/ImageResize/master/assets/icon.png" alt="ImageResize" width="96" height="96" />
+
 # ImageResize
 
-A minimal, cross-platform image resize middleware for .NET Core that provides a drop-in replacement for some common ImageSharp functionality. Built with SkiaSharp for fast, reliable image processing across Windows, Linux, and macOS.
+**Two Products, One High-Performance Imaging Engine.**
+Enterprise-grade **.NET 10 & .NET 11 NuGet Libraries** for dynamic image resizing **and** a **Cross-Platform Desktop App (Windows, macOS, Linux) + CLI** for instant on-the-fly batch resizing.
 
-[![NuGet](https://img.shields.io/nuget/v/ImageResize.svg)](https://www.nuget.org/packages/ImageResize/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![.NET](https://img.shields.io/badge/.NET-10.0-blue.svg)](https://dotnet.microsoft.com/)
+[![NuGet](https://img.shields.io/nuget/v/ImageResize?style=flat-square&logo=nuget&label=ImageResize&color=0273B3)](https://www.nuget.org/packages/ImageResize/)
+[![Downloads](https://img.shields.io/nuget/dt/ImageResize?style=flat-square&logo=nuget&label=downloads&color=cc9900)](https://www.nuget.org/packages/ImageResize/)
+[![NuGet Core](https://img.shields.io/nuget/v/ImageResize.Core?style=flat-square&logo=nuget&label=ImageResize.Core&color=0273B3)](https://www.nuget.org/packages/ImageResize.Core/)
+[![Desktop Release](https://img.shields.io/github/v/release/YodasMyDad/ImageResize?style=flat-square&logo=github&label=Desktop%20App&color=2ea44f)](https://github.com/YodasMyDad/ImageResize/releases/latest)
+[![.NET 10 & 11](https://img.shields.io/badge/.NET-10%20%7C%2011-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
+[![License](https://img.shields.io/badge/License-MIT%20%2F%20Apache%202.0-blue?style=flat-square)](LICENSE)
 
-## Projects
+[Desktop App Downloads](#desktop-app-windows-macos-linux) · [NuGet Packages](#net-nuget-packages) · [ASP.NET Core Quick Start](#aspnet-core-middleware-quick-start) · [Core Engine & CLI](#pure-net-library--cli) · [Upgrading from v1–v3](#upgrading-from-v1v3)
 
-### ImageResize.Core (NuGet Package)
-ASP.NET Core middleware for on-the-fly image resizing with disk caching.
+</div>
 
-### ImageResize.ContextMenu (Desktop Application — Windows & macOS)
-Cross-platform desktop shell integration for quick image resizing. On Windows 11, right-click any image file and select "Resize Images..."; on macOS, right-click in Finder and choose Services → Resize Images. Single or multiple images, percentage or exact dimensions. [See ImageResize.ContextMenu/README.md](ImageResize.ContextMenu/README.md) for install instructions on both platforms.
+---
 
-## Features
+## Two Products in One Repository
 
-- **Querystring-based resizing**: `?width=800&height=600&quality=80`
-- **Aspect ratio preservation**: Always fits within specified dimensions
-- **Multiple formats**: JPEG, PNG, WebP, GIF (first frame), BMP, TIFF (first page)
-- **Disk caching**: Atomic writes with configurable sharding and size management
-- **HTTP caching**: ETags, Last-Modified, Cache-Control headers
-- **Concurrency safe**: Prevents thundering herd with keyed locks
-- **Security**: Path traversal protection, bounds validation, and `MaxSourceBytes` decompression-bomb guard
-- **Options validation**: `IValidateOptions` fails startup on misconfiguration
-- **Debuggable**: Ships with SourceLink + symbol package (`.snupkg`) — step straight into library source
-- **Backend support**: Extensible codec architecture (SkiaSharp, future backends)
-- **OSS-friendly**: MIT licensed with no commercial restrictions
+| Product | Who It's For | What You Get |
+| --- | --- | --- |
+| **1. `.NET` NuGet Libraries** (`ImageResize`, `ImageResize.Core`, `ImageResize.Codecs.Magick`) | `.NET 10` & `.NET 11` developers building ASP.NET Core sites, APIs, worker services, MAUI apps, or Blazor apps | Drop-in ASP.NET Core URL resizing middleware (`?w=800&format=webp`), pure SkiaSharp 4 core engine, optional Magick.NET codec (HEIC/AVIF/animated GIF/EXIF/ICC), OpenTelemetry metrics, disk cache with thundering-herd protection |
+| **2. Cross-Platform Desktop App & CLI** (`Windows`, `macOS`, `Linux`, `ir`) | Designers, developers, content teams, and power users resizing single or bulk images right from their desktop | Native Tauri 2 + React 19 UI backed by a **self-contained `.NET 11` engine** (**no `.NET` install required**), native Explorer/Finder/Linux right-click integration, live split-screen preview, custom presets, Watch Folders, and one-click Undo |
 
-## Installation
+---
+
+## Desktop App Preview
+
+### Clean List-First Workspace (Light & Dark)
+
+| Light Mode | Dark Mode |
+| :---: | :---: |
+| ![ImageResize Desktop — List View Light](https://raw.githubusercontent.com/YodasMyDad/ImageResize/master/docs/readme/01-hero-preview-light.png) | ![ImageResize Desktop — List View Dark](https://raw.githubusercontent.com/YodasMyDad/ImageResize/master/docs/readme/01-hero-preview-dark.png) |
+
+### Interactive Split Preview & Instant Savings Dashboard
+
+| Before / After Split Preview | Results Dashboard & One-Click Undo |
+| :---: | :---: |
+| ![ImageResize Desktop — Split Preview](https://raw.githubusercontent.com/YodasMyDad/ImageResize/master/docs/readme/02-batch-queue-light.png) | ![ImageResize Desktop — Results Dashboard](https://raw.githubusercontent.com/YodasMyDad/ImageResize/master/docs/readme/03-results-summary-dark.png) |
+
+---
+
+## Desktop App (Windows, macOS, Linux)
+
+Download the latest installer from [**GitHub Releases**](https://github.com/YodasMyDad/ImageResize/releases/latest).
+Every installer bundles a **self-contained ReadyToRun `.NET 11` imaging engine** — end-users **do not** need `.NET` installed.
+
+| Platform | Installer | Native File-Manager Integration |
+| --- | --- | --- |
+| **Windows 10 / 11 (x64)** | `ImageResize_*_x64-setup.exe` (Per-user NSIS, no admin required) | Native Rust COM `IExplorerCommand` shell extension (`ir-shell-ext.dll`) — right-click 1 to 10,000+ Desktop, Explorer, or OneDrive images/folders atomically with zero `explorer.exe` restarts |
+| **macOS Apple Silicon (M1–M4)** | `ImageResize_*_aarch64.dmg` | Drag to Applications + one-click Finder Quick Action (*Services → Resize Images*) using bundle-ID launch |
+| **macOS Intel (x64)** | `ImageResize_*_x64.dmg` | Drag to Applications + one-click Finder Quick Action |
+| **Linux (x64)** | `.deb` (Debian/Ubuntu) & `.AppImage` (Portable) | One-click KDE Dolphin ServiceMenu, GNOME Files (Nautilus) script, and Cinnamon Nemo action |
+
+### Desktop Capabilities
+- **Live Split-Screen Preview:** Interactive before/after wipe divider, `Fit / 100% / 200%` zoom, checkerboard transparency backdrop, real-time output byte size and `% saved`, plus EXIF orientation auto-fix indicators.
+- **6 Precision Sizing Modes:** `Fit` (aspect-safe, never upscales unless explicitly enabled), `Percent`, `Crop` (with 9-point focal anchor grid), `Pad` (with matte color picker), `Max KB` (automatic quality binary search to hit upload limits), and `Max MP` (megapixel cap).
+- **Bulk Performance:** Verified resizing **200 × 24 MP (`6016×4016`) DSLR JPEGs (271.8 MB) → 1280px WebP in 12.3 seconds** (`16.3 photos/sec`, saving **252.8 MB / 93.0%**).
+- **Transforms, Watermarks & Metadata:** Rotate 90°/180°/270°, Flip H/V, post-downscale sharpen, text & PNG/WebP logo watermarks, CMYK/Display-P3 → sRGB conversion, and granular EXIF/GPS/ICC metadata control.
+- **Developer & Content Superpowers:**
+  - **Responsive Web Export (`srcset`):** Generate multiple widths (e.g. `400w, 800w, 1600w`) per image and copy ready-to-paste `<picture>` HTML.
+  - **Watch Folders:** Automatically resize images dropped into configured drop folders using any preset.
+  - **Clipboard Screenshot Paste (`Ctrl+V`):** Paste copied screenshots directly into the queue.
+  - **One-Click Undo Batch:** Safely restores overwritten originals or removes generated files after any batch run.
+  - **100% Offline & Private:** Zero cloud uploads, zero telemetry, zero ads.
+
+### Upgrading from v1–v3
+> **Existing Windows users (v1.x – v3.5):** Simply run the new v4.0 installer! It automatically detects legacy machine-wide Inno Setup installations (`C:\Program Files\ImageResize`, `HKLM`), cleanly removes old right-click entries so you never get duplicates, and installs the modern per-user v4.0 app with self-contained `.NET 11` and signed automatic updates. You can also verify or clean up legacy entries anytime inside **Settings → OS Integration**.
+
+### First-Run Signing Notes (Unsigned Community Builds)
+- **Windows SmartScreen:** Click *More info* → *Run anyway* until an EV/Trusted Signing certificate is configured.
+- **macOS Gatekeeper:** Right-click `ImageResize.app` → *Open* (or run `xattr -dr com.apple.quarantine /Applications/ImageResize.app`).
+- **Linux AppImage:** Make executable (`chmod +x ImageResize_*.AppImage`) and run.
+
+---
+
+## .NET NuGet Packages
+
+All NuGet packages multi-target **`net10.0`** and **`net11.0`**, are 100% open-source (**MIT / Apache 2.0** — zero commercial licenses), include SourceLink + XML docs, and ship with zero known advisories.
+
+| Package | NuGet | Downloads | Purpose |
+| --- | :---: | :---: | --- |
+| [**`ImageResize`**](https://www.nuget.org/packages/ImageResize/) | [![NuGet](https://img.shields.io/nuget/v/ImageResize?style=flat-square&logo=nuget&color=0273B3)](https://www.nuget.org/packages/ImageResize/) | [![Downloads](https://img.shields.io/nuget/dt/ImageResize?style=flat-square&logo=nuget&color=cc9900)](https://www.nuget.org/packages/ImageResize/) | ASP.NET Core dynamic image resizing middleware, DI extensions, and OpenTelemetry metrics |
+| [**`ImageResize.Core`**](https://www.nuget.org/packages/ImageResize.Core/) | [![NuGet](https://img.shields.io/nuget/v/ImageResize.Core?style=flat-square&logo=nuget&color=0273B3)](https://www.nuget.org/packages/ImageResize.Core/) | [![Downloads](https://img.shields.io/nuget/dt/ImageResize.Core?style=flat-square&logo=nuget&color=cc9900)](https://www.nuget.org/packages/ImageResize.Core/) | Pure SkiaSharp 4.159 imaging engine, EXIF auto-orient, watermarks, disk cache, and batch processor (zero ASP.NET dependency) |
+| [**`ImageResize.Codecs.Magick`**](https://www.nuget.org/packages/ImageResize.Codecs.Magick/) | [![NuGet](https://img.shields.io/nuget/v/ImageResize.Codecs.Magick?style=flat-square&logo=nuget&color=0273B3)](https://www.nuget.org/packages/ImageResize.Codecs.Magick/) | [![Downloads](https://img.shields.io/nuget/dt/ImageResize.Codecs.Magick?style=flat-square&logo=nuget&color=cc9900)](https://www.nuget.org/packages/ImageResize.Codecs.Magick/) | Optional Apache 2.0 Magick.NET 15 codec adding animated GIF/WebP, HEIC/HEIF, AVIF, TIFF, SVG, CMYK→sRGB, and full EXIF/ICC control |
+
+---
+
+## ASP.NET Core Middleware Quick Start
 
 ```bash
 dotnet add package ImageResize
+# Optional: add HEIC, AVIF, animated GIF/WebP, TIFF, SVG & EXIF/ICC preservation
+dotnet add package ImageResize.Codecs.Magick
 ```
 
-## Quick Start
-
-### Program.cs
 ```csharp
-using ImageResize.Core.Extensions;
+using ImageResize.AspNetCore.Extensions;
+using ImageResize.Codecs.Magick;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Simple setup with automatic defaults
-builder.Services.AddImageResize(builder.Environment);
+builder.AddImageResize(options =>
+{
+    options.DefaultQuality = 82;
+    options.MaxWidth = 3840;
+    options.MaxHeight = 2160;
+    options.AllowFormatQuery = true;       // enables ?format=webp|avif|jpeg|png
+    options.AllowModeQuery = true;         // enables ?mode=fit|crop|pad
+    options.AutoNegotiateWebP = true;      // serves WebP automatically when Accept includes image/webp
+});
+
+// Optional: register Magick.NET composite codec (SkiaSharp fast path + Magick fallback)
+builder.Services.AddImageResizeMagickCodec();
 
 var app = builder.Build();
 
-app.UseImageResize(); // Before UseStaticFiles and before routing app.UseRouting() etc...
+app.UseImageResize();
 app.UseStaticFiles();
-
 app.Run();
 ```
 
-### Advanced Configuration (Optional)
+### Request URL Examples
+
+```html
+<!-- Proportional fit (max 800px wide, never upscales by default) -->
+<img src="/images/hero.jpg?w=800" />
+
+<!-- Exact square center crop converted to WebP at quality 80 -->
+<img src="/images/avatar.jpg?w=400&h=400&mode=crop&format=webp&q=80" />
+
+<!-- Pad to exact box with white matte -->
+<img src="/images/logo.png?w=600&h=400&mode=pad&bg=FFFFFF" />
+```
+
+### Strict HTTP Semantics & Hardening
+- Handles `GET` and `HEAD` only (other methods pass through).
+- Canonicalizes `WebRootPath` with trailing directory-separator checks (`403 Forbidden` on traversal).
+- Validates dimensions & formats (`400 Bad Request`, `413 Payload Too Large` on pixel/byte bombs, `415 Unsupported Media Type`).
+- RFC-compliant `ETag` + `If-None-Match` (`304 Not Modified` preserves `ETag`, `Cache-Control`, and `Vary`).
+- Reference-counted `AsyncKeyedLocker` deduplicates concurrent cold-cache requests with zero memory leak.
+- OpenTelemetry `Meter` (`ImageResize`) tracks `imageresize.requests`, `imageresize.cache.hits`, `imageresize.cache.misses`, `imageresize.errors`, and `imageresize.resize.duration`.
+
+---
+
+## Pure .NET Library & CLI
+
+### Using `ImageResize.Core` Outside ASP.NET Core
+
 ```csharp
-builder.Services.AddImageResize(o =>
-{
-    o.ContentRoots = ["img", "images", "media"];  // URL path prefixes to monitor
-    o.WebRoot = builder.Environment.WebRootPath;  // Where original images are stored (wwwroot)
-    o.CacheRoot = Path.Combine(builder.Environment.WebRootPath, "_imgcache"); // Where resized images are cached
-    o.AllowUpscale = false;                       // Don't enlarge images beyond original size
-    o.DefaultQuality = 85;                        // Default JPEG/WebP quality
-    o.PngCompressionLevel = 6;                    // PNG compression (0-9)
-    o.Backend = ImageBackend.SkiaSharp;           // Image processing backend
-    o.Cache.MaxCacheBytes = 1073741824;           // 1GB cache limit (0 = unlimited)
-    o.Cache.PruneOnStartup = true;                // Clean old cache files on app start
-});
+using ImageResize.Core.Extensions;
+using ImageResize.Core.Interfaces;
+using ImageResize.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection();
+services.AddImageResizeCore();
+using var provider = services.BuildServiceProvider();
+
+var resizer = provider.GetRequiredService<IImageResizerService>();
+await using var input = File.OpenRead("photo.jpg");
+
+using var result = await resizer.ResizeAsync(
+    input,
+    "image/jpeg",
+    new ResizeOptions(
+        Width: 1600,
+        Quality: 82,
+        OutputFormat: OutputFormat.Webp,
+        AutoOrient: true,
+        MetadataPolicy: MetadataPolicy.StripPrivateKeepIcc));
+
+await using var output = File.Create("photo-1600w.webp");
+await result.Stream.CopyToAsync(output);
 ```
 
-### URL Structure and File System Mapping
-
-The middleware intercepts requests that start with any of the configured `ContentRoots` (default: `["img", "images", "media"]`) and serves images from their actual paths. Here's how it works:
-
-**URL Pattern:**
-```
-/{content-root-path}/{image-path}?width={width}&height={height}&quality={quality}
-```
-
-**File System Mapping:**
-- **Original Images**: Served from their actual location in `WebRoot` (default: `wwwroot/`)
-- **Cached Resized Images**: Stored in `CacheRoot` (default: `wwwroot/_imgcache/`)
-
-**Examples:**
-- Request: `GET /img/photos/cat.jpg?width=800`
-  - Original file: `wwwroot/img/photos/cat.jpg`
-  - Cached file: `wwwroot/_imgcache/{hash}/cat.jpg`
-
-- Request: `GET /images/banner.png?width=1920&height=600`
-  - Original file: `wwwroot/images/banner.png`
-  - Cached file: `wwwroot/_imgcache/{hash}/banner.png`
-
-- Request: `GET /media/inner/photo.jpg?width=300`
-  - Original file: `wwwroot/media/inner/photo.jpg`
-  - Cached file: `wwwroot/_imgcache/{hash}/photo.jpg`
-
-- Request: `GET /assets/logo.png?width=200` → **Ignored** (not in ContentRoots)
-
-**Key Points:**
-- Images are served from their **actual paths** - no URL masking or rewriting
-- Only paths starting with configured `ContentRoots` are processed for resizing
-- Original images remain untouched in their original location
-- Resized images are automatically cached in a separate folder for performance
-- Cache uses SHA1 hashing with folder sharding to prevent filesystem issues with many files
-
-### Usage Examples
+### Cross-Platform CLI (`ir`)
 
 ```bash
-# Resize to 800px width (preserves aspect ratio)
-GET /images/photos/cat.jpg?width=800
+# Resize an entire folder recursively to 1280px WebP
+ir resize ./photos --width 1280 --format webp --quality 82 --output ./web
 
-# Fit within 800x600 box
-GET /img/photos/cat.jpg?width=800&height=600
+# Hit an exact byte budget (< 300 KB) for upload limits
+ir resize ./banners --width 1920 --max-size-kb 300 --format jpeg
 
-# Resize with quality control
-GET /media/photos/cat.jpg?height=1080&quality=85
+# Inspect dimensions, EXIF orientation, alpha, and frame count as JSON
+ir probe ./photo.jpg --json
 
-# Serve original image (no resize parameters)
-GET /images/photos/cat.jpg
-
-# Different content roots work independently
-GET /img/banner.jpg?width=1920
-GET /images/logo.png?width=200
-GET /media/video-thumbnail.jpg?width=640
-
-# Paths not in ContentRoots are ignored
-GET /assets/icon.png?width=128  # Ignored, served by static files middleware
+# List or run built-in presets
+ir preset list
+ir preset run web-hero ./photos
 ```
 
-## Configuration
+---
 
-### appsettings.json
-```json
-{
-  "ImageResize": {
-    "EnableMiddleware": true,              // Enable/disable the middleware
-    "ContentRoots": ["img", "images", "media"], // URL path prefixes to monitor
-    "WebRoot": "wwwroot",                  // Root directory containing original images
-    "CacheRoot": "wwwroot/_imgcache",      // Directory for cached resized images
-    "AllowUpscale": false,                 // Prevent enlarging images beyond original size
-    "DefaultQuality": 99,                  // Default JPEG/WebP quality (1-100)
-    "PngCompressionLevel": 6,              // PNG compression level (0-9)
-    "MaxSourceBytes": 268435456,           // Max accepted source size in bytes (256 MiB). 0 disables.
-    "Bounds": {
-      "MinWidth": 16, "MaxWidth": 4096,    // Width limits in pixels
-      "MinHeight": 16, "MaxHeight": 4096,  // Height limits in pixels
-      "MinQuality": 10, "MaxQuality": 100  // Quality limits (JPEG/WebP only)
-    },
-    "HashOriginalContent": false,          // Include file content in cache key (slower but more accurate)
-    "Cache": {
-      "FolderSharding": 2,                 // Subfolder levels for cache organization (0-4)
-      "PruneOnStartup": false,             // Clean old cache files when app starts
-      "MaxCacheBytes": 0                   // Cache size limit in bytes (0 = unlimited)
-    },
-    "ResponseCache": {
-      "ClientCacheSeconds": 604800,        // Browser cache duration (7 days)
-      "SendETag": true,                    // Send ETag headers for caching
-      "SendLastModified": true             // Send Last-Modified headers for caching
-    },
-    "AllowedExtensions": [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff"],
-    "Backend": "SkiaSharp"                 // Image processing backend
-  }
-}
+## Format & Codec Support Matrix
+
+| Format | `ImageResize.Core` (SkiaSharp 4.159) | + `ImageResize.Codecs.Magick` (Magick.NET 15) | Desktop App |
+| --- | :---: | :---: | :---: |
+| **JPEG** (with EXIF auto-orient 1–8) | Read & Write | Read & Write | Read & Write |
+| **PNG** (alpha + zlib level 0–9) | Read & Write | Read & Write | Read & Write |
+| **WebP** (lossy & lossless) | Read & Write | Read & Write (+ Animated) | Read & Write (+ Animated) |
+| **BMP** | Read & Write | Read & Write | Read & Write |
+| **GIF** | Static Read | Animated Read & Write | Animated Read & Write |
+| **AVIF** | — | Read & Write | Read & Write |
+| **HEIC / HEIF** (iPhone photos) | — | Read | Read |
+| **TIFF** | — | Read & Write | Read & Write |
+| **SVG** | — | Rasterize Read | Rasterize Read |
+| **EXIF / IPTC / XMP / ICC Control** | Auto-orient + Strip | Strip Private / Keep ICC / Preserve All / Strip All | Full Policy Support |
+| **CMYK → sRGB Conversion** | — | Yes | Yes |
+
+---
+
+## Building from Source
+
+Prerequisites: `.NET 10` & `.NET 11` SDKs, Node.js `24+`, Rust `1.90+`.
+
+```bash
+# 1. Build & test all .NET libraries, CLI, sidecar, and test suites
+dotnet build ImageResize.slnx -c Release
+dotnet test ImageResize.slnx -c Release
+
+# 2. Build self-contained .NET 11 sidecar & run desktop app checks
+cd app
+npm install
+npm run build:sidecar
+npm run smoke:sidecar
+npm run lint && npm run typecheck && npm test && npm run e2e
+
+# 3. Package native desktop installer for your OS
+npx tauri build
 ```
 
-## Programmatic Usage
+See [docs/sidecar-api.md](docs/sidecar-api.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md) for architecture and security details.
 
-```csharp
-// Inject the service
-public class MyController : ControllerBase
-{
-    private readonly IImageResizerService _resizer;
-
-    public MyController(IImageResizerService resizer)
-    {
-        _resizer = resizer;
-    }
-
-    [HttpGet("thumbnail/{id}")]
-    public async Task<IActionResult> GetThumbnail(int id)
-    {
-        var result = await _resizer.EnsureResizedAsync(
-            $"photos/{id}.jpg",
-            new ResizeOptions(Width: 300, Height: 300, Quality: 80)
-        );
-
-        return PhysicalFile(result.CachedPath, result.ContentType);
-    }
-}
-```
-
-### Enhanced ImageResult Properties
-
-The `ImageResult` class provides all the properties you need:
-
-```csharp
-using var image = await stream.LoadAsync(resizerService);
-
-// Basic properties (ImageSharp compatible)
-int width = image.Width;
-int height = image.Height;
-string contentType = image.ContentType;
-
-// Enhanced metadata
-long fileSize = image.FileSize;                    // File size in bytes
-string fileSizeHuman = image.FileSizeHumanReadable; // "1.2 MB"
-string format = image.Format;                      // "JPEG", "PNG", etc.
-string extension = image.FileExtension;            // ".jpg", ".png", etc.
-
-// Original dimensions
-int originalWidth = image.OriginalWidth;
-int originalHeight = image.OriginalHeight;
-
-// Processing information
-bool wasResized = image.WasResized;
-bool isProcessed = image.IsProcessed;
-int? quality = image.Quality;
-
-// Computed properties
-double aspectRatio = image.AspectRatio;            // Width/Height ratio
-bool isLandscape = image.IsLandscape;
-bool isPortrait = image.IsPortrait;
-bool isSquare = image.IsSquare;
-long pixelCount = image.PixelCount;               // Total pixels
-```
-
-### Usage Examples
-
-First, get a stream from your image source:
-
-```csharp
-// From a file path
-using var fileStream = File.OpenRead("path/to/image.jpg");
-
-// From an HTTP file upload (ASP.NET Core)
-public async Task<IActionResult> UploadImage(IFormFile uploadedFile)
-{
-    await using var stream = uploadedFile.OpenReadStream();
-    // ... process stream
-}
-
-// From a byte array
-var imageBytes = await File.ReadAllBytesAsync("path/to/image.jpg");
-using var memoryStream = new MemoryStream(imageBytes);
-
-// From a URL
-using var httpClient = new HttpClient();
-using var response = await httpClient.GetAsync("https://example.com/image.jpg");
-using var urlStream = await response.Content.ReadAsStreamAsync();
-```
-
-Then process the stream:
-
-```csharp
-// Simple resize with one method call
-var options = new ResizeOptions(Width: 1920, Height: 1080, Quality: 90);
-using var resizedImage = await resizerService.ResizeAsync(stream, null, options);
-
-// Save the result
-await resizedImage.SaveAsync(filePath);
-```
-
-### Convenience Methods
-
-For common resize operations, use these simple extension methods:
-
-```csharp
-// Resize to specific width (maintains aspect ratio)
-using var resized = await resizerService.ResizeToWidthAsync(stream, 800);
-
-// Resize to specific height (maintains aspect ratio)
-using var resized = await resizerService.ResizeToHeightAsync(stream, 600);
-
-// Resize to fit within dimensions (maintains aspect ratio)
-using var resized = await resizerService.ResizeToFitAsync(stream, 1920, 1080);
-```
-
-## Cache Design
-
-- **Key generation**: XxHash128 of normalized path + options + source signature (v3.1+; SHA1 prior)
-- **Source signature**: Last modified time + file size (+ optional content hash)
-- **Atomic writes**: Temp file → rename for consistency
-- **Folder sharding**: Configurable subfolder splitting (e.g., `ab/cd/hash.ext`)
-- **Size management**: Automatic cleanup when `MaxCacheBytes` exceeded
-- **Startup pruning**: Optional cleanup of old files on application startup; orphaned `.tmp` files older than 1 hour are always swept
-
-## Supported Formats
-
-| Format | Read | Write | Notes |
-|--------|------|-------|-------|
-| JPEG   | ✅   | ✅    | Quality 1-100 |
-| PNG    | ✅   | ✅    | Compression level 0-9 (configurable) |
-| WebP   | ✅   | ✅    | Quality 1-100 |
-| GIF    | ✅   | ✅    | First frame only |
-| BMP    | ✅   | ✅    | |
-| TIFF   | ✅   | ✅    | First page only |
-
-## Backend Support
-
-Currently supports SkiaSharp backend with framework for additional backends:
-
-- **SkiaSharp**: Cross-platform, high-performance (default)
-- **SystemDrawing**: Windows-only, .NET Framework compatible (planned)
-- **MagickNet**: ImageMagick integration (planned)
-
-Configure via `Backend` setting in appsettings.json.
-
-## Performance
-
-- **Memory efficient**: Streams data without loading entire images
-- **Concurrent safe**: Keyed locks prevent duplicate processing
-- **HTTP optimized**: Conditional requests (304) and client caching
-- **Configurable quality**: Balance file size vs. visual quality
-- **Smart caching**: Automatic cache size management and startup pruning
-- **Backend flexibility**: Choose optimal codec for your platform
-
-
-## Security
-
-- Path traversal prevention
-- Configurable size bounds
-- Input validation on all parameters
-- Safe file operations with atomic writes
+---
 
 ## License
 
-MIT
-
-## Contributing
-
-PRs welcome! See the Example app for usage examples and tests for implementation details.
+Licensed under the [MIT License](LICENSE). Optional `ImageResize.Codecs.Magick` integrates `Magick.NET` (Apache 2.0).

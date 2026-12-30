@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ImageResize.Core/ImageResize.Core.csproj" />
+    <Project Path="src/ImageResize.Codecs.Magick/ImageResize.Codecs.Magick.csproj" />
+    <Project Path="src/ImageResize.AspNetCore/ImageResize.AspNetCore.csproj" />
+    <Project Path="src/ImageResize.Cli/ImageResize.Cli.csproj" />
+    <Project Path="src/ImageResize.Sidecar/ImageResize.Sidecar.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/ImageResize.Example/ImageResize.Example.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ImageResize.Core.Tests/ImageResize.Core.Tests.csproj" />
+    <Project Path="tests/ImageResize.AspNetCore.Tests/ImageResize.AspNetCore.Tests.csproj" />
+    <Project Path="tests/ImageResize.Sidecar.Tests/ImageResize.Sidecar.Tests.csproj" />
+  </Folder>
+</Solution>

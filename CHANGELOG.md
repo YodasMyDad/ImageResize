@@ -1,57 +1,32 @@
 # Changelog
 
-All notable changes to the `ImageResize` package and the `ImageResize.ContextMenu` app are documented here.
-The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+All notable changes to **ImageResize** (both the `.NET` NuGet libraries and the Cross-Platform Desktop App & CLI) are documented here.
 
-## [3.1.0] — 2026-04-18
+## [4.0.0] - 2026-12-30
 
-### Added — Core library
-- `ImageResizeOptions.MaxSourceBytes` — reject source images larger than this cap (default 256 MiB) to mitigate decompression-bomb attacks.
-- `IValidateOptions<ImageResizeOptions>` with validate-on-start — misconfiguration now fails at startup instead of at first request.
-- `Microsoft.SourceLink.GitHub` + `.snupkg` symbol packages — consumers can step into library source with the debugger.
-- `PackageIcon`, `PackageProjectUrl`, `EmbedUntrackedSources`, `PublishRepositoryUrl` metadata on the NuGet package.
-- XML documentation file shipped alongside the NuGet package (IntelliSense for every public API).
-- Request-scope logging with `HttpContext.TraceIdentifier` via `ILogger.BeginScope`.
-- High-performance logging via `LoggerMessage` source generator on hot middleware paths.
+### Highlights — Two Products, One Engine
+- **Pure Cross-Platform `.NET` Libraries (`net10.0` + `net11.0`):**
+  - New `ImageResize.Core` NuGet package with zero ASP.NET Core dependency — usable in Console apps, Worker Services, MAUI, Blazor, Azure Functions, and desktop apps.
+  - Modernized `ImageResize` ASP.NET Core middleware package (backward-compatible PackageId) with OpenTelemetry `Meter` metrics, strict HTTP status semantics (`400`/`403`/`404`/`413`/`415`/`304`), `HEAD` support, optional `?mode=`, `?format=`, and `Accept: image/webp` content negotiation with `Vary: Accept`.
+  - New optional `ImageResize.Codecs.Magick` NuGet package (`Magick.NET-Q8-AnyCPU 15.1.2`, Apache 2.0) adding animated GIF/WebP resizing, HEIC/HEIF, AVIF, TIFF, SVG, CMYK→sRGB conversion, and granular EXIF/IPTC/XMP/ICC `MetadataPolicy`.
+  - Upgraded `SkiaSharp` to `4.159.0` (with `SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0`), `.NET 10` (`10.0.16`) & `.NET 11` (`11.0.1`), Central Package Management, `TreatWarningsAsErrors=true`, built-in SourceLink, and zero known NuGet advisories.
+- **Enterprise Cross-Platform Desktop App (Windows, macOS, Linux) + CLI (`ir`):**
+  - Rebuilt from scratch with **Tauri 2 (Rust) + React 19 + TypeScript + Tailwind CSS v4** backed by a **self-contained ReadyToRun `.NET 11` sidecar (`ir-sidecar`)** — end-users require **zero `.NET` runtime installed**.
+  - Interactive split-screen before/after preview with live byte-size savings, zoom (`Fit`/`100%`/`200%`), checkerboard transparency, and EXIF auto-orientation badges.
+  - Batch queue with Filmstrip / Grid / Table views, recursive folder scanning, clipboard screenshot paste (`Ctrl+V`), custom presets, 6 sizing modes (`Fit`, `Percent`, `Crop` with 9-point anchor, `Pad` with matte color, `Max KB` target-size binary search, `Max MP`), rotate/flip/sharpen, text & logo watermarks, responsive multi-width `srcset` export with `<picture>` HTML copy, pause/resume/cancel via SSE, background Watch Folders, and one-click **Undo Batch**.
+  - **Native Windows Explorer COM `IExplorerCommand` shell extension (`ir-shell-ext.dll`)**: per-user `HKCU` registration handling 1 to 10,000+ selected Desktop, Explorer, and OneDrive files atomically without UAC prompts or `explorer.exe` restarts.
+  - **Automatic Legacy v1–v3 Upgrade Migration:** Windows NSIS installer detects and cleanly removes legacy machine-wide Inno Setup installations (`{B8F3E9A1-7C2D-4F5E-9A3B-1E8D6C4A2F7B}_is1`) so right-click menus are never duplicated.
+  - Native macOS Finder Quick Action (bundle-ID launcher, Apple Silicon + Intel DMGs) and Linux KDE Dolphin / GNOME Nautilus / Cinnamon Nemo integrations (`.deb` + `.AppImage`).
+  - New `ir` command-line tool (`ir resize`, `ir probe`, `ir preset list|run`).
 
-### Changed — Core library
-- Cache-key hashing switched from SHA1 to `System.IO.Hashing.XxHash128` — significantly faster, not cryptographically constrained. **Cache-invalidation note:** the on-disk cache layout changes with this release; existing cache files under `CacheRoot` will be stale and should be deleted (or will simply be ignored and re-created on first access).
-- ETag generation uses XxHash of `{path, size, lastWriteUtc}` instead of SHA1 of the path alone, so revalidation correctly invalidates when the source file changes.
-- `catch (Exception)` clauses in the middleware and cache writer tightened to specific exception types so that real faults (OOM, cancellation) are no longer swallowed.
-- `ConfigureAwait(false)` applied to every `await` in library code (CA2007 clean).
-- Public parameter `options1` renamed to `resizeOptions` on the `IImageCache` and `IImageCodec` interfaces.
+### Security & Reliability Fixes (Adversarial Audit)
+- Fixed `WebRootPath` sibling-prefix path-traversal vulnerability (`StartsWith` without trailing directory separator).
+- Fixed memory leak in `ConcurrentDictionary<string, SemaphoreSlim>` locking via reference-counted `AsyncKeyedLocker`.
+- Fixed EXIF orientation rotation bugs (1–8) and alpha-channel flattening onto matte colors when converting PNG/WebP to JPEG/BMP.
+- Fixed silent non-working PNG compression level and BMP encoding via `SKPixmap.Encode` and lossless BMP encoder.
+- Fixed race condition in `FileSystemImageCache` temp filenames and added persisted `.meta` dimensions + throttled async size sweeper.
+- Fixed `AddImageResize(WebApplicationBuilder)` configuration ordering bug.
+- Fixed `ImageResizeMiddleware` HTTP `304 Not Modified` headers and removed invalid `Vary` response headers.
 
-### Added — ContextMenu app
-- **Version number displayed in the title bar** and in a new **About dialog** (opened with `F1` or the `?` button).
-- Drag-and-drop: drop image files onto the window to queue them.
-- Real progress bar with elapsed / ETA readout; **Cancel** button now aborts mid-batch instead of closing the window.
-- Parallel batch processing (`Parallel.ForEachAsync`, bounded by CPU count) — faster resizes on large batches.
-- Per-file error isolation: one corrupt image no longer aborts the entire batch.
-- Keyboard shortcuts: **Enter** = Resize, **Esc** = Cancel, **F1** = About, proper Tab order.
-- Dark-mode-aware styling using `SystemColors` — follows Windows theme.
-- Unhandled-exception handler writes to the log file and shows a non-blocking error dialog instead of silent crashes.
-- `AutomationProperties.Name` on controls for screen-reader support.
-
-### Fixed — ContextMenu app
-- IPC server no longer silently swallows pipe exceptions (they are now logged).
-- IPC client connect timeout raised from 500 ms to 2000 ms, with a fallback notification on exhaustion.
-- `Topmost = true; Topmost = false` flicker on IPC activation replaced with a clean `Activate()` call.
-- Secondary-instance mutex release bug — `ReleaseMutex()` is no longer called on an un-owned mutex.
-- `WithRetryAsync` is now bounded to five attempts instead of potentially infinite.
-
-### Infrastructure
-- `Directory.Build.props` — single source of truth for version, language, and analyzer level across all projects.
-- `Directory.Packages.props` — central package version management.
-- `.editorconfig` — consistent formatting, nullability as error, naming rules.
-- `.github/workflows/build.yml` — CI on Ubuntu + Windows, uploads test results and `.nupkg` artifacts.
-- `SECURITY.md`, `CHANGELOG.md`.
-- `build-installer.ps1` and `Installer.iss` now derive the version from the built assembly instead of hard-coding `3.0.0`.
-
-## [3.0.0] — previous release
-
-- First release of the `ImageResize` v3 line.
-- Dropped URL rewriting and masked URLs (deliberately simpler API than v2).
-- SkiaSharp 3.119.2, .NET 10, ASP.NET Core middleware with atomic disk cache.
-- `AllowUpscale=false` by default.
-- `Cache.MaxCacheBytes = 0` means unlimited.
-- ContextMenu companion app shipped as Windows installer.
+## [3.5.0] - Legacy Release
+- Preserved on git tag `legacy-v3` (`439dc05`). See git history for v1–v3 changes.

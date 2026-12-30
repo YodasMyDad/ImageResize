@@ -1,0 +1,274 @@
+name: Release Desktop App (Windows, macOS, Linux)
+
+on:
+  push:
+    tags:
+      - 'app-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Desktop app version (must match tauri.conf.json)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  preflight:
+    name: Version Parity & Preflight
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Version Parity Across Manifests
+        id: check
+        shell: bash
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            TAG="app-v${{ github.event.inputs.version }}"
+          fi
+          VER="${TAG#app-v}"
+
+          PKG_VER="$(node -p "require('./app/package.json').version")"
+          TAURI_VER="$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
+          CARGO_VER="$(sed -n 's/^version = "\(.*\)"/\1/p' app/src-tauri/Cargo.toml | head -n1)"
+          PROPS_VER="$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props | head -n1 | tr -d '[:space:]')"
+
+          echo "Tag=$VER package.json=$PKG_VER tauri.conf=$TAURI_VER Cargo.toml=$CARGO_VER Directory.Build.props=$PROPS_VER"
+          for v in "$PKG_VER" "$TAURI_VER" "$CARGO_VER" "$PROPS_VER"; do
+            if [ "$v" != "$VER" ]; then
+              echo "Version mismatch: expected $VER, found $v" >&2
+              exit 1
+            fi
+          done
+
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Build & Smoke Test Windows (x64 NSIS)
+    needs: preflight
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Frontend, Self-Contained .NET 11 Sidecar & COM Shell Ext
+        working-directory: app
+        shell: pwsh
+        run: |
+          npm ci
+          npm run build:sidecar -- --target x86_64-pc-windows-msvc
+          npm run smoke:sidecar
+
+      - name: Build Windows NSIS Installer
+        working-directory: app
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            npx tauri build --target x86_64-pc-windows-msvc --bundles nsis --config src-tauri/tauri.updater.conf.json
+          } else {
+            npx tauri build --target x86_64-pc-windows-msvc --bundles nsis
+          }
+
+      - name: Smoke Test Windows NSIS Installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "app/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS installer not produced." }
+          powershell -NoProfile -ExecutionPolicy Bypass -File app/scripts/smoke-installer.ps1 -InstallerPath $setup.FullName -AllowSystemInstall
+
+      - name: Upload Windows Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x64
+          path: |
+            app/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+            app/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe.sig
+
+  build-macos:
+    name: Build macOS (${{ matrix.target }})
+    needs: preflight
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build Frontend & Self-Contained .NET 11 Sidecar
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:sidecar -- --target ${{ matrix.target }}
+
+      - name: Build macOS App & DMG
+        working-directory: app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          EXTRA_ARGS=()
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            EXTRA_ARGS+=(--config src-tauri/tauri.updater.conf.json)
+          fi
+          if ! npx tauri build --target ${{ matrix.target }} --bundles app,dmg "${EXTRA_ARGS[@]}"; then
+            echo "::warning::Ad-hoc codesign failed; retrying macOS bundle with --no-sign."
+            rm -rf "src-tauri/target/${{ matrix.target }}/release/bundle"
+            npx tauri build --target ${{ matrix.target }} --bundles app,dmg "${EXTRA_ARGS[@]}" --no-sign
+          fi
+          # Rename macOS updater archive with target arch so arm64 & x64 never collide in release assets.
+          shopt -s nullglob
+          for tar in src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz; do
+            mv "$tar" "src-tauri/target/${{ matrix.target }}/release/bundle/macos/ImageResize_${{ needs.preflight.outputs.version }}_${{ matrix.target }}.app.tar.gz"
+            if [ -f "${tar}.sig" ]; then
+              mv "${tar}.sig" "src-tauri/target/${{ matrix.target }}/release/bundle/macos/ImageResize_${{ needs.preflight.outputs.version }}_${{ matrix.target }}.app.tar.gz.sig"
+            fi
+          done
+
+      - name: Smoke Test macOS DMG (Apple Silicon)
+        if: matrix.target == 'aarch64-apple-darwin'
+        run: |
+          DMG="$(ls app/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -n1)"
+          bash app/scripts/smoke-installer.sh "$DMG"
+
+      - name: Upload macOS Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-${{ matrix.target }}
+          path: |
+            app/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            app/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
+            app/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz.sig
+
+  build-linux:
+    name: Build & Smoke Test Linux (x64 .deb + AppImage)
+    needs: preflight
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev pkg-config build-essential patchelf file wget
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Frontend & Self-Contained .NET 11 Sidecar
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:sidecar -- --target x86_64-unknown-linux-gnu
+          npm run smoke:sidecar
+
+      - name: Build Linux .deb & AppImage
+        working-directory: app
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            npx tauri build --target x86_64-unknown-linux-gnu --bundles deb,appimage --config src-tauri/tauri.updater.conf.json
+          else
+            npx tauri build --target x86_64-unknown-linux-gnu --bundles deb,appimage
+          fi
+
+      - name: Smoke Test Linux .deb on Clean Ubuntu 22.04 (No .NET Installed)
+        run: |
+          DEB="$(ls app/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb | head -n1)"
+          bash app/scripts/smoke-installer.sh "$DEB"
+
+      - name: Upload Linux Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x64
+          path: |
+            app/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb
+            app/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/*.AppImage
+            app/src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/*.AppImage.sig
+
+  publish-release:
+    name: Publish GitHub Release & Updater Manifest
+    needs: [preflight, build-windows, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Download All Platform Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS & Signed Updater Manifest
+        run: |
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          if ls release-assets/*.sig >/dev/null 2>&1; then
+            node app/scripts/updater-manifest.mjs \
+              --version "${{ needs.preflight.outputs.version }}" \
+              --tag "${{ needs.preflight.outputs.tag }}" \
+              --repo "${{ github.repository }}" \
+              --dir release-assets \
+              --out release-assets/latest.json
+          fi
+          ls -lh release-assets
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "ImageResize Desktop v${{ needs.preflight.outputs.version }}"
+          make_latest: true
+          generate_release_notes: true
+          files: release-assets/*

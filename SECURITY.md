@@ -1,37 +1,26 @@
 # Security Policy
 
-## Supported versions
-
-Only the latest published major version of the `ImageResize` NuGet package receives security fixes.
+## Supported Versions
 
 | Version | Supported |
-| ------- | --------- |
-| 3.x     | ✅        |
-| < 3.0   | ❌        |
+| --- | --- |
+| 4.0.x (`.NET 10` / `.NET 11` & Cross-Platform Desktop App) | Yes |
+| 3.x and earlier | End of life — please upgrade to 4.0 |
 
-## Reporting a vulnerability
+## Built-In Security Safeguards
 
-Please **do not** open public GitHub issues for security problems.
+### NuGet Libraries (`ImageResize.Core`, `ImageResize`, `ImageResize.Codecs.Magick`)
+- **Path Traversal Protection:** Canonicalizes `WebRootPath` with trailing directory separator checks so sibling-prefix paths (e.g. `wwwroot2`) are rejected with `403 Forbidden`.
+- **Decompression Bomb Defense:** Enforces configurable `MaxSourcePixels` (default `100,000,000` pixels) and `MaxSourceBytes` (default `50 MB`) before allocating full pixel buffers.
+- **Strict Query & Method Enforcement:** ASP.NET Core middleware handles `GET` and `HEAD` only, validates integer dimensions against `MaxWidth` / `MaxHeight`, rejects unsupported formats (`415`) and oversize sources (`413`), and deduplicates concurrent cache-miss encodes via reference-counted per-key async locks (`AsyncKeyedLocker`).
+- **Private Metadata Stripping:** Default `MetadataPolicy.StripPrivateKeepIcc` removes camera/GPS EXIF tags while preserving color profiles.
 
-Report privately via one of:
+### Cross-Platform Desktop App (`imageresize` + `ir-sidecar`)
+- **100% Local Processing:** Images never leave your computer. No telemetry, analytics, or cloud uploads.
+- **Loopback Sidecar Isolation:** `ir-sidecar` binds exclusively to `127.0.0.1`, verifies `Host` headers (`421` against DNS rebinding), enforces strict `Origin` allowlists (`403`), and authenticates every call with a per-launch 64-hex random Bearer token verified in constant time (`CryptographicOperations.FixedTimeEquals`).
+- **Zero-Orphan Process Lifecycle:** Enforced via `--stdin-lifeline`, parent PID watching, and Windows Job Objects (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`).
+- **Signed In-App Updates:** Desktop auto-updates verify cryptographic Minisign signatures before installation.
 
-- GitHub Security Advisories: <https://github.com/YodasMyDad/ImageResize/security/advisories/new>
-- Email: lee@aptitude.co.uk
+## Reporting a Vulnerability
 
-Include:
-
-- Affected version(s) and platform
-- A minimal reproduction (PoC, command, or crafted image)
-- Your assessment of impact (RCE, DoS, information disclosure, path traversal, etc.)
-
-We aim to acknowledge reports within 3 business days and ship a fix or mitigation within 30 days for high-severity issues. You will be credited in the release notes unless you prefer to remain anonymous.
-
-## Hardening notes for consumers
-
-The library exposes a file-system-backed cache and decodes untrusted images. Consumers should:
-
-- Keep `ImageResizeOptions.Bounds` set to sensible values — never accept unbounded width/height from request queries.
-- Keep `ImageResizeOptions.MaxSourceBytes` set (defaults to 256 MiB) to reject decompression bombs before they reach the decoder.
-- Ensure the middleware is registered **before** `UseStaticFiles()` so resizes are not shadowed by raw file serving.
-- Store `CacheRoot` on a dedicated volume with a quota; the `Cache.MaxCacheBytes` cap is a soft limit, not a hard one.
-- Do not expose the cache directory over HTTP unless necessary.
+Please report security vulnerabilities privately via [GitHub Security Advisories](https://github.com/YodasMyDad/ImageResize/security/advisories/new) instead of opening a public issue. Include reproduction steps, affected version, and impact assessment.
